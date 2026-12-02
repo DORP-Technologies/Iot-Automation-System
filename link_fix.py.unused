@@ -1,0 +1,4 @@
+import os
+Import('env')
+ld = os.path.join(env['PROJECT_DIR'], 'got_fix.ld').replace(chr(92), '/')
+env.Append(LINKFLAGS=['-Wl,--allow-multiple-definition', '-Wl,-T', ld])

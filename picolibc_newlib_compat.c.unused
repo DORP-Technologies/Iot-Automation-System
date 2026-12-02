@@ -1,0 +1,34 @@
+#include <errno.h>
+#include <stddef.h>
+#include <stdio.h>
+
+struct _reent {
+unsigned char _pad[1024];
+};
+
+struct _glue {
+struct _glue *_next;
+int _niobs;
+FILE *_iobs;
+};
+
+struct _reent _impure_data = { 0 };
+struct _reent *_impure_ptr = &_impure_data;
+struct _reent *_global_impure_ptr = &_impure_data;
+struct _glue __sglue = { NULL, 0, NULL };
+
+void _reclaim_reent(struct _reent *ptr) { (void)ptr; }
+int _fclose_r(struct _reent *ptr, FILE *fp) { (void)ptr; return fclose(fp); }
+int __swsetup_r(struct _reent *ptr, FILE *fp) { (void)ptr; (void)fp; return 0; }
+int *__errno(void) { return &errno; }
+
+void __wrap___retarget_lock_init(void **lock) { (void)lock; }
+void __wrap___retarget_lock_init_recursive(void **lock) { (void)lock; }
+void __wrap___retarget_lock_close(void **lock) { (void)lock; }
+void __wrap___retarget_lock_close_recursive(void **lock) { (void)lock; }
+void __wrap___retarget_lock_acquire(void **lock) { (void)lock; }
+void __wrap___retarget_lock_acquire_recursive(void **lock) { (void)lock; }
+int  __wrap___retarget_lock_try_acquire(void **lock) { (void)lock; return 1; }
+int  __wrap___retarget_lock_try_acquire_recursive(void **lock) { (void)lock; return 1; }
+void __wrap___retarget_lock_release(void **lock) { (void)lock; }
+void __wrap___retarget_lock_release_recursive(void **lock) { (void)lock; }
