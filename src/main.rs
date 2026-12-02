@@ -27,6 +27,7 @@ pub struct TelemetryPayload {
     pub battery_state: String,
     // Storage telemetry field for JavaScript sync:
     pub storage: String,
+    pub storage_used_percent: Option<f32>,
 }
 
 /// Starts a background thread that broadcasts the telemetry agent's service
@@ -238,9 +239,20 @@ fn main() {
 
         // --- F. STORAGE / DISKS ---
         let mut disk_summary = Vec::new();
+        let mut total_bytes_all: u64 = 0;
+        let mut avail_bytes_all: u64 = 0;
+
         for disk in &disks {
-            let total_gb = disk.total_space() as f64 / 1_073_741_824.0;
-            let avail_gb = disk.available_space() as f64 / 1_073_741_824.0;
+            let total_b = disk.total_space();
+            let avail_b = disk.available_space();
+            if total_b == 0 {
+                continue;
+            }
+            total_bytes_all = total_bytes_all.saturating_add(total_b);
+            avail_bytes_all = avail_bytes_all.saturating_add(avail_b);
+
+            let total_gb = total_b as f64 / 1_073_741_824.0;
+            let avail_gb = avail_b as f64 / 1_073_741_824.0;
             let used_gb = total_gb - avail_gb;
             disk_summary.push(format!(
                 "{:?}: {:.1}/{:.1} GB",
@@ -249,7 +261,14 @@ fn main() {
                 total_gb
             ));
         }
+
         let storage_summary = disk_summary.join(" | ");
+        let storage_used_percent = if total_bytes_all > 0 {
+            let used_bytes_all = total_bytes_all.saturating_sub(avail_bytes_all);
+            Some(((used_bytes_all as f64 / total_bytes_all as f64) * 100.0) as f32)
+        } else {
+            None
+        };
 
         let ts = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -271,6 +290,7 @@ fn main() {
                 is_charging,
                 battery_state,
                 storage: storage_summary.clone(),
+                storage_used_percent,
             };
         }
 
